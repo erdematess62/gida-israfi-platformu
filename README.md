@@ -46,6 +46,6 @@ SQLite'ta (geliştirme) tablolar uygulama açılırken otomatik oluşur.
 - E-posta servisi yok: şifre sıfırlama bağlantısı sunucu konsoluna yazılır.
 - Fotoğraflar yerel diskte (`backend/uploads`); yayında dosya depolama servisine taşınmalı.
 - kg/litre birimleri limitte henüz ayrı sayılmıyor (her ilan birimi 1 ürün).
-- Süresi dolan ilanlar istek anında güncellenir (zamanlanmış görev yok).
+- Süresi dolan ilanlar hem istek anında hem dakikada bir arka plan görevinde kapatılır.
 - Gizlilik/koşullar metni taslaktır, hukuki gözden geçirme gerekir.
 - Eşzamanlı rezervasyon PostgreSQL 17'de denendi (`backend/tests/pg_concurrency.py`, elle çalıştırılır); normal testler SQLite ile.

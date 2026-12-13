@@ -9,7 +9,19 @@ from .db import Base, engine, SessionLocal
 from .seed import seed_categories
 from .routers import auth, business, listings, reservations, admin
 
+import asyncio
 from contextlib import asynccontextmanager
+from .services import expire_stale
+
+async def _expiry_loop():
+    # Süresi dolan ilan/rezervasyonları dakikada bir kapatır (istek gelmese de).
+    while True:
+        try:
+            with SessionLocal() as db:
+                await asyncio.to_thread(expire_stale, db)
+        except Exception as e:  # döngü hiçbir zaman ölmesin
+            print("expire_stale hatası:", e)
+        await asyncio.sleep(60)
 
 @asynccontextmanager
 async def lifespan(app):
@@ -18,7 +30,9 @@ async def lifespan(app):
     Path(config.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     with SessionLocal() as db:
         seed_categories(db)
+    task = asyncio.create_task(_expiry_loop())
     yield
+    task.cancel()
 
 app = FastAPI(title="Gıda Paylaşım Platformu API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])

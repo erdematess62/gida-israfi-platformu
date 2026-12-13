@@ -5,3 +5,6 @@
 4. `uvicorn app.main:app --host 0.0.0.0 --port 8000` – backend `frontend/dist`'i de sunar.
 5. Temel akışı elle dene: kayıt → işletme onayı → ilan onayı → rezervasyon → teslim → değerlendirme.
 6. Gizli bilgiler (.env, veritabanı, uploads) Git'e girmemeli.
+
+## Fotoğraflar
+`UPLOAD_DIR` kalıcı bir diske (volume) işaret etmeli ve yedeklenmeli; sunucu yeniden kurulursa fotoğraflar kaybolur. Çok sunuculu kuruluma geçilirse S3 benzeri bir depoya taşınmalı.

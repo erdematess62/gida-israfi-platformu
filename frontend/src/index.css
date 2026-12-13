@@ -8,3 +8,11 @@
   --color-ok: #2e7d32;
 }
 body { @apply bg-white text-neutral-900 antialiased; }
+
+/* Mobil dokunma hedefleri (en az ~44px) */
+@media (max-width: 640px) {
+  footer a, header a, form a, p a, li a { display: inline-block; padding-block: 0.7rem; }
+  input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }
+  label:has(input[type="checkbox"]), label:has(input[type="radio"]) { min-height: 2.75rem; }
+  input[type="time"], input[type="date"], input[type="datetime-local"], input[type="file"] { min-height: 2.75rem; }
+}
