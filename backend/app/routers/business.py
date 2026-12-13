@@ -101,3 +101,47 @@ def my_business_reservations(u: User = Depends(require_role("business")), db: Se
         d["customer_name"] = r.user.full_name  # yalnızca ad; e-posta paylaşılmaz
         out.append(d)
     return out
+
+
+@router.get("/my/business/stats")
+def my_stats(days: int = 30, u: User = Depends(require_role("business")), db: Session = Depends(get_db)):
+    """İşletme istatistikleri: yalnızca kendi verisi. Müşteri kimliği içermez."""
+    from datetime import timedelta
+    from ..models import now_tr
+    days = max(7, min(days, 90))
+    b = my_business(u, db)
+    today = now_tr().date()
+    start = today - timedelta(days=days - 1)
+    rs = db.scalars(select(Reservation).join(FoodListing).where(FoodListing.business_id == b.id,
+                    Reservation.created_at >= start)).all()
+    series = {start + timedelta(days=i): {"reservations": 0, "delivered": 0} for i in range(days)}
+    by_status: dict[str, int] = {}
+    per_listing: dict[int, dict] = {}
+    revenue = 0.0; delivered = 0; donated = 0; customers = set(); repeat: dict[int, int] = {}
+    for r in rs:
+        by_status[r.status] = by_status.get(r.status, 0) + 1
+        d = r.created_at.date()
+        if d in series:
+            series[d]["reservations"] += 1
+            if r.status == "completed": series[d]["delivered"] += r.quantity
+        if r.status == "completed":
+            delivered += r.quantity; customers.add(r.user_id); repeat[r.user_id] = repeat.get(r.user_id, 0) + 1
+            if r.is_free: donated += r.quantity
+            else: revenue += float(r.total_price)
+            t = per_listing.setdefault(r.listing_id, {"title": r.listing.title, "delivered": 0})
+            t["delivered"] += r.quantity
+    decided = sum(by_status.get(k, 0) for k in ("completed", "no_show", "expired", "cancelled", "rejected"))
+    ls = db.scalars(select(FoodListing).where(FoodListing.business_id == b.id)).all()
+    return {
+        "days": days,
+        "totals": {"delivered": delivered, "donated": donated, "revenue": round(revenue, 2),
+                   "reservations": len(rs), "customers": len(customers),
+                   "returning_customers": sum(1 for v in repeat.values() if v > 1),
+                   "success_rate": round(by_status.get("completed", 0) / decided * 100) if decided else None,
+                   "active_listings": sum(1 for l in ls if l.status == "published"),
+                   "stock_left": sum(l.qty_available for l in ls if l.status == "published")},
+        "series": [{"date": d.isoformat(), **v} for d, v in series.items()],
+        "by_status": by_status,
+        "top_listings": sorted(per_listing.values(), key=lambda x: -x["delivered"])[:5],
+        "rating": rating_of(db, b.id),
+    }

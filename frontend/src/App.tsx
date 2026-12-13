@@ -9,6 +9,7 @@ import HowItWorks from './pages/HowItWorks'
 import BusinessDetail from './pages/BusinessDetail'
 import { Login, Register, Forgot, ResetPassword } from './pages/AuthPages'
 import { Dashboard, Profile, ReservationDetail } from './pages/UserPages'
+import BusinessStats from './pages/BusinessStats'
 import BusinessPanel from './pages/BusinessPanel'
 import ListingForm from './pages/ListingForm'
 import AdminPanel from './pages/AdminPanel'
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="profil" element={G(['user', 'business', 'admin'], <Profile />)} />
         <Route path="rezervasyon/:id" element={G(['user', 'business', 'admin'], <ReservationDetail />)} />
         <Route path="isletme-paneli" element={G(['business'], <BusinessPanel />)} />
+        <Route path="isletme-paneli/istatistik" element={G(['business'], <BusinessStats />)} />
         <Route path="isletme-paneli/ilan" element={G(['business'], <ListingForm />)} />
         <Route path="isletme-paneli/ilan/:id" element={G(['business'], <ListingForm />)} />
         <Route path="yonetici" element={G(['admin'], <AdminPanel />)} />

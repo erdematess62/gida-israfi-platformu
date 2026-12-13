@@ -160,3 +160,26 @@ def test_map_shows_only_approved_and_never_exact_address(client, monkeypatch):
     assert pend not in ids
     # aynı işletme iki kez istendiğinde konum sabit kalır
     assert client.get("/api/businesses-map").json() == rows
+
+
+def test_business_stats_only_own_and_counts(client):
+    bh = register_business(client, email="stat1@t.com")
+    other = register_business(client, email="stat2@t.com")
+    j = client.get("/api/my/business/stats", headers=bh).json()
+    assert j["totals"]["delivered"] == 0 and j["totals"]["success_rate"] is None and len(j["series"]) == 30
+    assert client.get("/api/my/business/stats?days=999", headers=bh).json()["days"] == 90
+    assert client.get("/api/my/business/stats").status_code in (401, 403)
+    free = publish(client, bh, qty=5)
+    paid = publish(client, bh, qty=5, price=40)
+    u1 = register_user(client, "s1@t.com")
+    for lid, q in ((free, 2), (paid, 1)):
+        rid = client.post("/api/reservations", json={"listing_id": lid, "quantity": q}, headers=u1).json()["id"]
+        assert client.post(f"/api/reservations/{rid}/approve", headers=bh).status_code == 200
+        assert client.post(f"/api/reservations/{rid}/complete", headers=bh).status_code == 200
+    rid = client.post("/api/reservations", json={"listing_id": free, "quantity": 1}, headers=register_user(client, "s2@t.com")).json()["id"]
+    assert client.post(f"/api/reservations/{rid}/reject", headers=bh).status_code == 200
+    t = client.get("/api/my/business/stats", headers=bh).json()["totals"]
+    assert (t["delivered"], t["donated"], t["revenue"], t["reservations"], t["customers"]) == (3, 2, 40.0, 3, 1)
+    assert t["success_rate"] == 67 and t["stock_left"] == 7
+    # başka işletmenin verisi karışmaz
+    assert client.get("/api/my/business/stats", headers=other).json()["totals"]["reservations"] == 0

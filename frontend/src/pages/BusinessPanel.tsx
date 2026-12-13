@@ -13,7 +13,7 @@ export default function BusinessPanel() {
   const close = async (id: number) => { if (!confirm('İlanı kapatmak istiyor musunuz?')) return; try { await api(`/api/listings/${id}/close`, { body: {} }); ls.reload() } catch (x) { setErr((x as ApiError).message) } }
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold">İşletme paneli</h1>
+      <div className="flex items-center justify-between gap-2 flex-wrap"><h1 className="text-xl font-bold">İşletme paneli</h1><Link to="/isletme-paneli/istatistik" className={btn2}>İstatistikler</Link></div>
       {err && <ErrorBox error={err} />}
       <Async s={biz}>{b => (<>
         <div className="bg-cream rounded-xl p-4 space-y-1">
