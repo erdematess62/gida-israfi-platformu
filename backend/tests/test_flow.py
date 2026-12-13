@@ -126,3 +126,20 @@ def test_password_reset(client, capsys):
     assert client.post("/api/auth/reset", json={"token": tok, "password": "yeniparola1"}).status_code == 200
     assert client.post("/api/auth/login", json={"email": "u@t.com", "password": "yeniparola1"}).status_code == 200
     assert client.post("/api/auth/reset", json={"token": tok, "password": "baska12345"}).status_code == 400
+
+def test_forgot_sends_email_with_link(client, monkeypatch):
+    from app import mailer, config
+    sent = []
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.test"); monkeypatch.setattr(config, "SMTP_USER", "")
+    class FakeSMTP:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def starttls(self, **k): pass
+        def send_message(self, m): sent.append(m)
+    monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
+    register_user(client, "sifre@t.com")
+    assert client.post("/api/auth/forgot", json={"email": "sifre@t.com"}).status_code == 200
+    assert client.post("/api/auth/forgot", json={"email": "yok@t.com"}).status_code == 200  # hesap varlığı belli olmaz
+    assert len(sent) == 1 and sent[0]["To"] == "sifre@t.com"
+    assert "/sifre-sifirla?token=" in sent[0].get_content()

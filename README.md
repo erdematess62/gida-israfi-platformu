@@ -43,7 +43,7 @@ SQLite'ta (geliştirme) tablolar uygulama açılırken otomatik oluşur.
 - Değerlendirme: yalnızca tamamlanmış rezervasyon, rezervasyon başına bir kez.
 
 ## Bilinen eksikler / sonraki adımlar
-- E-posta servisi yok: şifre sıfırlama bağlantısı sunucu konsoluna yazılır.
+- E-posta kodu hazır ama SMTP hesabı tanımlanmadı: `backend/.env` içine `SMTP_*` ve `APP_URL` yazılana kadar şifre sıfırlama bağlantısı sunucu konsoluna yazılır. Gerçek bir SMTP sunucusuyla denenmedi (testte sahte SMTP kullanıldı).
 - Fotoğraflar yerel diskte (`backend/uploads`); yayında dosya depolama servisine taşınmalı.
 - kg/litre birimleri limitte henüz ayrı sayılmıyor (her ilan birimi 1 ürün).
 - Süresi dolan ilanlar hem istek anında hem dakikada bir arka plan görevinde kapatılır.
