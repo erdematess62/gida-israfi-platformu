@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { cities } from '../lib/format'
@@ -6,7 +7,8 @@ import ListingCard from '../components/ListingCard'
 import { Async, useLoad, inputCls } from '../components/ui'
 export default function Listings() {
   const { user, loading } = useAuth()
-  const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [price, setPrice] = useState('')
+  const [sp] = useSearchParams()
+  const [q, setQ] = useState(''); const [cat, setCat] = useState(sp.get('kategori') ?? ''); const [price, setPrice] = useState(sp.get('fiyat') ?? '')
   const [city, setCity] = useState(''); const [district, setDistrict] = useState(''); const [now, setNow] = useState(false)
   const [init, setInit] = useState(false)
   // Kayıtlı kullanıcının şehri varsayılan arama bölgesidir (ilçe isteğe bağlı); "Tüm şehirler"i seçebilir.

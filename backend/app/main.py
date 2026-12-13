@@ -55,7 +55,9 @@ def public_stats():
     from .models import Business, FoodListing, Reservation
     with SessionLocal() as db:
         saved = db.scalar(select(func.coalesce(func.sum(Reservation.quantity), 0)).where(Reservation.status == "completed"))
-        return {"items_saved": int(saved),
+        free = db.scalar(select(func.coalesce(func.sum(Reservation.quantity), 0)).join(FoodListing, FoodListing.id == Reservation.listing_id)
+                         .where(Reservation.status == "completed", FoodListing.price == 0))
+        return {"items_saved": int(saved), "items_donated": int(free),
                 "businesses": db.scalar(select(func.count()).select_from(Business).where(Business.status == "approved")),
                 "published_listings": db.scalar(select(func.count()).select_from(FoodListing).where(FoodListing.status == "published"))}
 
