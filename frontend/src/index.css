@@ -7,11 +7,16 @@
   --color-danger: #c62828;
   --color-ok: #2e7d32;
 }
-body { @apply bg-white text-neutral-900 antialiased; }
+@theme { --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+body { @apply bg-neutral-50 text-neutral-900 antialiased; line-height: 1.55; }
+h1, h2, h3 { line-height: 1.2; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .card-hover { transition: transform .18s ease-out, box-shadow .18s ease-out; } .card-hover:hover { transform: translateY(-2px); } }
 
 /* Mobil dokunma hedefleri (en az ~44px) */
 @media (max-width: 640px) {
-  footer a, header a, form a, p a, li a { display: inline-block; padding-block: 0.7rem; }
+  footer a, form a, p a, li a { display: inline-block; padding-block: 0.7rem; }
+  header > div > a { min-height: 2.75rem; }
   input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }
   label:has(input[type="checkbox"]), label:has(input[type="radio"]) { min-height: 2.75rem; }
   input[type="time"], input[type="date"], input[type="datetime-local"], input[type="file"] { min-height: 2.75rem; }

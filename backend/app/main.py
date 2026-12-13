@@ -48,6 +48,17 @@ for r in (auth, business, listings, reservations, admin):
 Path(config.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=config.UPLOAD_DIR), name="uploads")
 
+@app.get("/api/public/stats")
+def public_stats():
+    """Ana sayfa rakamları: yalnızca toplam sayılar, kişisel veri yok."""
+    from sqlalchemy import select, func
+    from .models import Business, FoodListing, Reservation
+    with SessionLocal() as db:
+        saved = db.scalar(select(func.coalesce(func.sum(Reservation.quantity), 0)).where(Reservation.status == "completed"))
+        return {"items_saved": int(saved),
+                "businesses": db.scalar(select(func.count()).select_from(Business).where(Business.status == "approved")),
+                "published_listings": db.scalar(select(func.count()).select_from(FoodListing).where(FoodListing.status == "published"))}
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}

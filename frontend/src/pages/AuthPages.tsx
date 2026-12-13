@@ -17,7 +17,7 @@ export function Login() {
     catch (x) { setErr(errOf(x).message) } finally { setBusy(false) }
   }
   return (
-    <form onSubmit={submit} className="max-w-sm mx-auto space-y-3">
+    <form onSubmit={submit} className="max-w-sm mx-auto space-y-4 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm">
       <h1 className="text-xl font-bold">Giriş</h1>
       {err && <ErrorBox error={err} />}
       <Field label="E-posta" required><input type="email" required className={inputCls} value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></Field>
@@ -45,7 +45,7 @@ export function Register() {
   }
   const er = (k: string) => fields[k]
   return (
-    <form onSubmit={submit} className="max-w-md mx-auto space-y-3">
+    <form onSubmit={submit} className="max-w-md mx-auto space-y-4 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm">
       <h1 className="text-xl font-bold">Kayıt</h1>
       <div className="flex gap-2" role="radiogroup" aria-label="Hesap türü">
         {([['user', 'Bireysel'], ['business', 'İşletme']] as const).map(([v, t]) => (
@@ -77,7 +77,7 @@ export function Forgot() {
   const submit = async (e: FormEvent) => { e.preventDefault(); setErr(''); setMsg('')
     try { const r = await api('/api/auth/forgot', { body: { email } }); setMsg(r.message) } catch (x) { setErr(errOf(x).message) } }
   return (
-    <form onSubmit={submit} className="max-w-sm mx-auto space-y-3">
+    <form onSubmit={submit} className="max-w-sm mx-auto space-y-4 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm">
       <h1 className="text-xl font-bold">Şifremi unuttum</h1>
       {err && <ErrorBox error={err} />}{msg && <Ok text={msg} />}
       <Field label="E-posta" required><input type="email" required className={inputCls} value={email} onChange={e => setEmail(e.target.value)} /></Field>
@@ -91,7 +91,7 @@ export function ResetPassword() {
   const submit = async (e: FormEvent) => { e.preventDefault(); setErr(''); setMsg('')
     try { const r = await api('/api/auth/reset', { body: { token: sp.get('token') ?? '', password } }); setMsg(r.message) } catch (x) { setErr(errOf(x).message) } }
   return (
-    <form onSubmit={submit} className="max-w-sm mx-auto space-y-3">
+    <form onSubmit={submit} className="max-w-sm mx-auto space-y-4 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm">
       <h1 className="text-xl font-bold">Yeni parola belirle</h1>
       {err && <ErrorBox error={err} />}{msg && <Ok text={msg} />}
       <Field label="Yeni parola" required><input type="password" minLength={8} required className={inputCls} value={password} onChange={e => setPassword(e.target.value)} /></Field>

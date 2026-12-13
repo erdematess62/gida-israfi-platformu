@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
-import { Clock, MapPin } from 'lucide-react'
+import { Clock, MapPin, Leaf } from 'lucide-react'
 import { priceText, dt } from '../lib/format'
 import { fileUrl } from '../lib/api'
 import { Badge } from './ui'
 export default function ListingCard({ l }: { l: any }) {
   return (
-    <Link to={`/ilanlar/${l.id}`} className="block rounded-xl border border-neutral-200 overflow-hidden hover:shadow-md bg-white">
-      {l.photos?.[0] && <img src={fileUrl(l.photos[0])} alt={l.title} className="w-full h-36 object-cover" loading="lazy" />}
+    <Link to={`/ilanlar/${l.id}`} className="card-hover block rounded-2xl border border-neutral-200 overflow-hidden hover:shadow-lg bg-white">
+      {l.photos?.[0]
+        ? <img src={fileUrl(l.photos[0])} alt={l.title} className="w-full h-40 object-cover" loading="lazy" />
+        : <div className="w-full h-40 bg-cream text-brand/40 flex items-center justify-center" aria-hidden><Leaf size={48} /></div>}
       <div className="p-4">
         <div className="flex justify-between items-start gap-2">
           <h3 className="font-semibold">{l.title}</h3>

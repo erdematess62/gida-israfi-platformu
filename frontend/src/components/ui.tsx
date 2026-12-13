@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Loader2, AlertTriangle, Inbox } from 'lucide-react'
 import { ApiError } from '../lib/api'
 
-export const inputCls = 'w-full border border-neutral-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand'
-export const btn = 'inline-flex items-center justify-center gap-2 bg-brand text-white px-4 py-2 rounded-md hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand'
-export const btn2 = 'inline-flex items-center justify-center gap-2 border border-brand text-brand px-4 py-2 rounded-md hover:bg-cream disabled:opacity-50 disabled:cursor-not-allowed'
+export const inputCls = 'w-full border border-neutral-300 rounded-lg px-3 py-2.5 bg-white mt-1 focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand'
+export const btn = 'inline-flex items-center justify-center gap-2 bg-brand text-white px-4 py-2.5 rounded-lg font-medium hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand'
+export const btn2 = 'inline-flex items-center justify-center gap-2 border border-brand text-brand px-4 py-2.5 rounded-lg font-medium hover:bg-cream disabled:opacity-50 disabled:cursor-not-allowed'
 export const btnDanger = 'inline-flex items-center justify-center gap-2 bg-danger text-white px-3 py-2 rounded-md hover:opacity-90 disabled:opacity-50'
 
 export const Loading = () => <div className="flex items-center gap-2 text-neutral-600 py-8" role="status"><Loader2 className="animate-spin" size={18} />Yükleniyor...</div>
