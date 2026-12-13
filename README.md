@@ -49,3 +49,16 @@ SQLite'ta (geliştirme) tablolar uygulama açılırken otomatik oluşur.
 - Süresi dolan ilanlar hem istek anında hem dakikada bir arka plan görevinde kapatılır.
 - Gizlilik/koşullar metni taslaktır, hukuki gözden geçirme gerekir.
 - Eşzamanlı rezervasyon PostgreSQL 17'de denendi (`backend/tests/pg_concurrency.py`, elle çalıştırılır); normal testler SQLite ile.
+
+
+## Harita
+
+`/harita` sayfası onaylı işletmeleri Leaflet + OpenStreetMap üzerinde gösterir; "Konumumu kullan" ile kullanıcının
+konumuna göre uzaklık sıralaması yapılır (konum tarayıcıda kalır, sunucuya gönderilmez).
+
+- Gizlilik: Harita yalnızca **yaklaşık konum** verir (ilçe merkezi + işletmeye özgü sabit küçük kaydırma). Tam adres
+  yine yalnızca onaylı rezervasyondan sonra görünür. `/api/businesses-map` adres ve telefon döndürmez.
+- Konumlar ilk istekte OpenStreetMap Nominatim ile ilçe adından bulunur ve `businesses.lat/lng` alanına kaydedilir
+  (istek başına en çok 4 arama; ilçe değişirse yeniden bulunur). Yoğun kullanımda Nominatim kullanım koşulları gereği
+  kendi geocoding servisinize geçin. `GEOCODE_ENABLED=0` aramayı kapatır (testlerde kapalı).
+- Harita karoları OpenStreetMap'ten gelir; yayında yoğun trafik için kendi karo sağlayıcınızı kullanın.

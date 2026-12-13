@@ -1,5 +1,6 @@
 import os, tempfile
 os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.gettempdir()}/gida_test.db"
+os.environ["GEOCODE_ENABLED"] = "0"
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp()
 import pytest
 from datetime import datetime, timedelta

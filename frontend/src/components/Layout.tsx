@@ -15,6 +15,7 @@ export default function Layout() {
           <button className="sm:hidden p-2 inline-flex items-center" aria-label="Menü" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
           <nav className={`${open ? 'flex' : 'hidden'} sm:flex flex-col sm:flex-row gap-1 absolute sm:static top-full left-0 right-0 bg-white sm:bg-transparent p-3 sm:p-0 border-b sm:border-0`} onClick={close}>
             <NavLink to="/ilanlar" className={link}>İlanlar</NavLink>
+            <NavLink to="/harita" className={link}>Harita</NavLink>
             <NavLink to="/nasil-calisir" className={link}>Nasıl çalışır?</NavLink>
             {user ? <>
               <NavLink to={panel} className={link}>Panelim</NavLink>

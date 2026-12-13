@@ -1,3 +1,4 @@
+import MapPage from './pages/MapPage'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import Guard from './components/Guard'
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="ilanlar" element={<Listings />} />
         <Route path="ilanlar/:id" element={<ListingDetail />} />
         <Route path="nasil-calisir" element={<HowItWorks />} />
+        <Route path="harita" element={<MapPage />} />
         <Route path="isletme/:id" element={<BusinessDetail />} />
         <Route path="kayit" element={<Register />} />
         <Route path="giris" element={<Login />} />

@@ -143,3 +143,20 @@ def test_forgot_sends_email_with_link(client, monkeypatch):
     assert client.post("/api/auth/forgot", json={"email": "yok@t.com"}).status_code == 200  # hesap varlığı belli olmaz
     assert len(sent) == 1 and sent[0]["To"] == "sifre@t.com"
     assert "/sifre-sifirla?token=" in sent[0].get_content()
+
+
+def test_map_shows_only_approved_and_never_exact_address(client, monkeypatch):
+    from app import geo
+    monkeypatch.setattr(geo, "geocode", lambda city, district: (38.42, 27.13))
+    register_business(client, email="harita1@t.com", approve=True)
+    register_business(client, email="harita2@t.com", approve=False)
+    r = client.get("/api/businesses-map")
+    assert r.status_code == 200
+    rows = r.json()
+    assert len(rows) >= 1 and all(abs(x["lat"] - 38.42) < 0.02 and abs(x["lng"] - 27.13) < 0.03 for x in rows)
+    assert all("address" not in x and "phone" not in x for x in rows)
+    ids = {x["id"] for x in rows}
+    pend = client.get("/api/my/business", headers=login(client, "harita2@t.com", "parola1234")).json()["id"]
+    assert pend not in ids
+    # aynı işletme iki kez istendiğinde konum sabit kalır
+    assert client.get("/api/businesses-map").json() == rows

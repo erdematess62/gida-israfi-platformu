@@ -1,5 +1,5 @@
 from datetime import datetime, date, time
-from sqlalchemy import String, Integer, Boolean, DateTime, Date, Time, Text, ForeignKey, UniqueConstraint, JSON, Numeric, CheckConstraint
+from sqlalchemy import String, Integer, Boolean, DateTime, Date, Time, Text, ForeignKey, UniqueConstraint, JSON, Numeric, CheckConstraint, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 from .timeutil import now_tr
@@ -31,6 +31,8 @@ class Business(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | approved | rejected
     reject_reason: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_tr)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)  # yaklaşık konum (ilçe merkezi), tam adres değil
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     hours: Mapped[list["BusinessHour"]] = relationship(cascade="all, delete-orphan")
 
 class BusinessHour(Base):

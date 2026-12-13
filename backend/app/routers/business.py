@@ -5,6 +5,8 @@ from ..db import get_db
 from ..models import Business, BusinessHour, User, Review, FoodListing, Reservation
 from ..schemas import BusinessIn, HourIn
 from ..security import require_role, optional_user
+from .. import geo
+from ..services import business_open_state
 from ..serializers import business_out, listing_out, reservation_out
 
 router = APIRouter(prefix="/api", tags=["business"])
@@ -18,6 +20,29 @@ def my_business(u: User, db: Session) -> Business:
 def rating_of(db: Session, bid: int):
     avg, n = db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(Review.business_id == bid)).one()
     return {"average": round(float(avg), 2) if avg else None, "count": n}
+
+@router.get("/businesses-map")
+def businesses_map(db: Session = Depends(get_db)):
+    """Haritadaki onaylı işletmeler. Yalnızca yaklaşık konum; tam adres burada yoktur."""
+    bs = db.scalars(select(Business).where(Business.status == "approved").order_by(Business.id)).all()
+    bases: dict = {}   # (şehir, ilçe) -> ilçe merkezi; ilçe başına tek arama
+    looked = 0
+    for b in bs:
+        if b.lat is not None: continue
+        key = (b.city, b.district)
+        if key not in bases and looked < 4:  # istek başına en çok 4 dış arama
+            looked += 1; bases[key] = geo.geocode(*key)
+        if bases.get(key):
+            b.lat, b.lng = geo.jitter(*bases[key], b.id)
+    db.commit()
+    counts = dict(db.execute(select(FoodListing.business_id, func.count()).where(FoodListing.status == "published").group_by(FoodListing.business_id)).all())
+    out = []
+    for b in bs:
+        if b.lat is None: continue
+        is_open, _ = business_open_state(b)
+        out.append({"id": b.id, "name": b.name, "type": b.type, "city": b.city, "district": b.district,
+                    "lat": b.lat, "lng": b.lng, "is_open": is_open, "listing_count": counts.get(b.id, 0)})
+    return out
 
 @router.get("/businesses/{bid}")
 def public_business(bid: int, db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
@@ -40,6 +65,8 @@ def get_my_business(u: User = Depends(require_role("business")), db: Session = D
 @router.put("/my/business")
 def update_my_business(data: BusinessIn, u: User = Depends(require_role("business")), db: Session = Depends(get_db)):
     b = my_business(u, db)
+    if (b.city, b.district) != (data.city, data.district):
+        b.lat = b.lng = None  # yeni ilçe: konum yeniden bulunur
     for k, v in data.model_dump().items():
         setattr(b, k, v)
     if b.status == "rejected":

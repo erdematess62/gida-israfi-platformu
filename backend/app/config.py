@@ -26,3 +26,5 @@ SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM", "")
 APP_URL = os.getenv("APP_URL", "http://localhost:5173").rstrip("/")  # e-postadaki bağlantıların kökü
+
+GEOCODE_ENABLED = os.getenv("GEOCODE_ENABLED", "1") == "1"  # harita için ilçe merkezi arama (OpenStreetMap Nominatim)
