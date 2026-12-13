@@ -9,8 +9,8 @@ export default function Listings() {
   const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [price, setPrice] = useState('')
   const [city, setCity] = useState(''); const [district, setDistrict] = useState(''); const [now, setNow] = useState(false)
   const [init, setInit] = useState(false)
-  // Kayıtlı kullanıcının şehri varsayılan arama bölgesi olur; isterse "Tüm şehirler"i seçebilir.
-  useEffect(() => { if (!loading && !init) { setInit(true); if (user?.city) setCity(user.city); if (user?.district) setDistrict(user.district) } }, [loading, user, init])
+  // Kayıtlı kullanıcının şehri varsayılan arama bölgesidir (ilçe isteğe bağlı); "Tüm şehirler"i seçebilir.
+  useEffect(() => { if (!loading && !init) { setInit(true); if (user?.city) setCity(user.city) } }, [loading, user, init])
   const cats = useLoad<any[]>(() => api('/api/categories'))
   const qs = new URLSearchParams(); if (q) qs.set('q', q); if (cat) qs.set('category_id', cat); if (price) qs.set('price', price)
   if (city) qs.set('city', city); if (district) qs.set('district', district); if (now) qs.set('available_now', 'true')
