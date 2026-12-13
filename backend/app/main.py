@@ -1,0 +1,52 @@
+from pathlib import Path
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from . import config
+from .db import Base, engine, SessionLocal
+from .seed import seed_categories
+from .routers import auth, business, listings, reservations, admin
+
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app):
+    if engine.dialect.name == "sqlite":  # geliştirme/test: tabloları otomatik aç; PostgreSQL'de `alembic upgrade head` kullanılır
+        Base.metadata.create_all(engine)
+    Path(config.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+    with SessionLocal() as db:
+        seed_categories(db)
+    yield
+
+app = FastAPI(title="Gıda Paylaşım Platformu API", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    errs = [{"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": "Gönderilen bilgilerde hata var.", "errors": errs})
+
+for r in (auth, business, listings, reservations, admin):
+    app.include_router(r.router)
+
+Path(config.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=config.UPLOAD_DIR), name="uploads")
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+# Yayın: derlenmiş frontend (frontend/dist) varsa aynı sunucudan sunulur (SPA yönlendirmesiyle).
+_dist = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+if _dist.exists():
+    from fastapi.responses import FileResponse
+    app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": "Bulunamadı."})
+        f = _dist / path
+        return FileResponse(f if path and f.is_file() else _dist / "index.html")
