@@ -27,21 +27,21 @@ function Kpi({ icon: I, label, value, note }: { icon: any; label: string; value:
 
 /** Günlük teslim edilen ürün sütunları + rezervasyon çizgisi. Saf SVG, kütüphanesiz. */
 function DailyChart({ data }: { data: Stats['series'] }) {
-  const W = 640, H = 220, P = { l: 32, r: 8, t: 12, b: 28 }
+  const W = 420, H = 210, P = { l: 28, r: 14, t: 12, b: 28 }
   const max = Math.max(4, ...data.map(d => Math.max(d.delivered, d.reservations)))
   const iw = W - P.l - P.r, ih = H - P.t - P.b, bw = iw / data.length
   const y = (v: number) => P.t + ih - (v / max) * ih
   const line = data.map((d, i) => `${i ? 'L' : 'M'}${(P.l + bw * i + bw / 2).toFixed(1)},${y(d.reservations).toFixed(1)}`).join(' ')
   const ticks = [0, Math.round(max / 2), max]
-  const every = Math.ceil(data.length / 6)
+  const every = Math.ceil(data.length / 5)
   const empty = data.every(d => d.delivered === 0 && d.reservations === 0)
   return (
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Günlük rezervasyon ve teslim grafiği">
-        {ticks.map(t => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#e5e7eb" /><text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#6b7280">{t}</text></g>)}
+        {ticks.map(t => <g key={t}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#e5e7eb" /><text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#6b7280">{t}</text></g>)}
         {data.map((d, i) => <g key={d.date}>
           <rect x={P.l + bw * i + bw * 0.15} width={bw * 0.7} y={y(d.delivered)} height={ih - (y(d.delivered) - P.t)} rx="2" fill="#1f7a4d"><title>{short(d.date)}: {d.delivered} ürün teslim, {d.reservations} rezervasyon</title></rect>
-          {i % every === 0 && <text x={P.l + bw * i + bw / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#6b7280">{short(d.date)}</text>}
+          {i % every === 0 && <text x={P.l + bw * i + bw / 2} y={H - 8} textAnchor="middle" fontSize="12" fill="#6b7280">{short(d.date)}</text>}
         </g>)}
         <path d={line} fill="none" stroke="#b7791f" strokeWidth="2" strokeLinejoin="round" />
       </svg>
@@ -68,8 +68,8 @@ export default function BusinessStats() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div><Link to="/isletme-paneli" className="text-sm text-brand inline-flex items-center gap-1"><ArrowLeft size={14} />İşletme paneli</Link><h1 className="text-xl font-bold">İstatistikler</h1></div>
-        <div className="inline-flex border border-neutral-300 rounded-lg overflow-hidden" role="group" aria-label="Dönem">
-          {[7, 30, 90].map(d => <button key={d} onClick={() => setDays(d)} aria-pressed={days === d} className={`px-4 py-2 text-sm min-h-11 ${days === d ? 'bg-brand text-white' : 'bg-white hover:bg-cream'}`}>Son {d} gün</button>)}
+        <div className="inline-flex border border-neutral-300 rounded-lg overflow-hidden" role="group" aria-label="Son kaç gün">
+          {[7, 30, 90].map(d => <button key={d} onClick={() => setDays(d)} aria-pressed={days === d} className={`px-3 sm:px-4 py-2 text-sm min-h-11 whitespace-nowrap ${days === d ? 'bg-brand text-white' : 'bg-white hover:bg-cream'}`}>{d} gün</button>)}
         </div>
       </div>
       <Async s={s}>{d => (<>
