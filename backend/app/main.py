@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from . import config
-from .db import Base, engine, SessionLocal
+from .db import Base, engine, SessionLocal, add_missing_columns
 from .seed import seed_categories
 from .routers import auth, business, listings, reservations, admin
 
@@ -27,6 +27,7 @@ async def _expiry_loop():
 async def lifespan(app):
     if engine.dialect.name == "sqlite":  # geliştirme/test: tabloları otomatik aç; PostgreSQL'de `alembic upgrade head` kullanılır
         Base.metadata.create_all(engine)
+        add_missing_columns()
     Path(config.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     with SessionLocal() as db:
         seed_categories(db)

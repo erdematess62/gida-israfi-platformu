@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, time as dtime
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from sqlalchemy import select, or_
@@ -23,7 +23,8 @@ def categories(db: Session = Depends(get_db)):
 
 @router.get("/listings")
 def search(q: str | None = None, category_id: int | None = None, city: str | None = None, district: str | None = None,
-           price: str | None = Query(None, pattern="^(free|paid)$"), available_now: bool = False,
+           price: str | None = Query(None, pattern="^(free|paid)$"), min_price: float | None = Query(None, ge=0),
+           max_price: float | None = Query(None, ge=0), available_now: bool = False,
            db: Session = Depends(get_db)):
     expire_stale(db)
     stmt = select(FoodListing).join(Business).where(FoodListing.status == "published", Business.status == "approved")
@@ -36,10 +37,12 @@ def search(q: str | None = None, category_id: int | None = None, city: str | Non
     if district: stmt = stmt.where(Business.district.ilike(district))
     if price == "free": stmt = stmt.where(FoodListing.price == 0)
     if price == "paid": stmt = stmt.where(FoodListing.price > 0)
+    if min_price is not None: stmt = stmt.where(FoodListing.price >= min_price)
+    if max_price is not None: stmt = stmt.where(FoodListing.price <= max_price)
     ls = db.scalars(stmt.order_by(FoodListing.pickup_end)).all()
-    if available_now:  # teslim penceresi şimdi açık ve işletme açık
+    if available_now:  # işletme şu an açık
         now = now_tr()
-        ls = [l for l in ls if l.pickup_start <= now <= l.pickup_end and business_open_state(l.business, now)[0]]
+        ls = [l for l in ls if business_open_state(l.business, now)[0]]
     return [listing_out(l) for l in ls]
 
 @router.get("/listings/{lid}")
@@ -56,9 +59,13 @@ def _apply(l: FoodListing, d: ListingIn, db: Session):
     if not db.get(Category, d.category_id):
         raise HTTPException(422, "Kategori bulunamadı.")
     for f in ("title", "category_id", "description", "unit", "weight_info", "ingredients", "allergens", "prepared_at",
-              "stt", "tett", "packaging", "storage", "pickup_start", "pickup_end", "photos"):
+              "stt", "tett", "packaging", "package_state", "storage", "photos"):
         setattr(l, f, getattr(d, f))
     l.price = d.price
+    # Teslim tarihi kullanıcıdan alınmaz: ilan, son tüketim gününün sonuna kadar açık kalır.
+    last = min(x for x in (d.stt, d.tett) if x)
+    l.pickup_start = l.pickup_start if l.pickup_start else now_tr()
+    l.pickup_end = datetime.combine(last, dtime(23, 59, 59))
 
 @router.post("/listings", status_code=201)
 def create(d: ListingIn, u: User = Depends(require_role("business")), db: Session = Depends(get_db)):
@@ -66,7 +73,7 @@ def create(d: ListingIn, u: User = Depends(require_role("business")), db: Sessio
     if b.status != "approved":
         raise HTTPException(403, "İşletmeniz doğrulanmadan ilan yayınlayamazsınız.")
     l = FoodListing(business_id=b.id, qty_total=d.quantity, qty_available=d.quantity, status="pending",
-                    category_id=d.category_id, title=d.title, pickup_start=d.pickup_start, pickup_end=d.pickup_end)
+                    category_id=d.category_id, title=d.title, pickup_start=now_tr(), pickup_end=now_tr())
     _apply(l, d, db)
     db.add(l); db.commit()
     return listing_out(l)
@@ -101,7 +108,7 @@ def close(lid: int, u: User = Depends(require_role("business")), db: Session = D
     return listing_out(l)
 
 @router.post("/uploads")
-async def upload(file: UploadFile = File(...), u: User = Depends(require_role("business"))):
+async def upload(file: UploadFile = File(...), u: User = Depends(current_user)):
     ext = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(file.content_type)
     if not ext:
         raise HTTPException(422, "Yalnızca JPG, PNG veya WEBP yüklenebilir.")

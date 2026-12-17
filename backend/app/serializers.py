@@ -11,10 +11,11 @@ def hours_out(b: Business):
 def business_out(b: Business, private=False, rating=None):
     is_open, nxt = business_open_state(b)
     d = {"id": b.id, "name": b.name, "type": b.type, "city": b.city, "district": b.district, "phone": b.phone,
-         "contact_email": b.contact_email, "status": b.status, "hours": hours_out(b),
+         "contact_email": b.contact_email, "status": b.status, "address": b.address,
+         "description": b.description, "photo": b.photo, "lat": b.lat, "lng": b.lng, "loc_exact": b.loc_exact, "hours": hours_out(b),
          "is_open": is_open, "next_open": nxt.isoformat() if nxt else None, "rating": rating}
-    if private:  # tam adres yalnızca sahibine / onaylı rezervasyon sahibine / admin'e
-        d.update(address=b.address, verification_info=b.verification_info, reject_reason=b.reject_reason)
+    if private:  # doğrulama bilgisi yalnızca sahibine / admin'e (adres artık herkese açık)
+        d.update(verification_info=b.verification_info, reject_reason=b.reject_reason)
     return d
 
 def listing_out(l: FoodListing, with_business=True):
@@ -25,14 +26,15 @@ def listing_out(l: FoodListing, with_business=True):
          "ingredients": l.ingredients, "allergens": l.allergens,
          "prepared_at": l.prepared_at.isoformat() if l.prepared_at else None,
          "stt": l.stt.isoformat() if l.stt else None, "tett": l.tett.isoformat() if l.tett else None,
-         "packaging": l.packaging, "storage": l.storage,
+         "packaging": l.packaging, "package_state": l.package_state, "storage": l.storage,
+         "created_at": l.created_at.isoformat() if l.created_at else None,
          "pickup_start": l.pickup_start.isoformat(), "pickup_end": l.pickup_end.isoformat(),
          "photos": l.photos or [], "status": l.status, "reject_reason": l.reject_reason,
          "business_id": l.business_id}
     if with_business:
         b = l.business
         is_open, nxt = business_open_state(b)
-        d["business"] = {"id": b.id, "name": b.name, "city": b.city, "district": b.district,
+        d["business"] = {"id": b.id, "name": b.name, "city": b.city, "district": b.district, "address": b.address,
                          "is_open": is_open, "next_open": nxt.isoformat() if nxt else None}
     return d
 
@@ -42,8 +44,8 @@ def reservation_out(r: Reservation, show_address: bool):
          "quantity": r.quantity, "unit": l.unit, "is_free": r.is_free, "total_price": float(r.total_price),
          "status": r.status, "created_at": r.created_at.isoformat(),
          "pickup_start": l.pickup_start.isoformat(), "pickup_end": l.pickup_end.isoformat(),
-         "city": b.city, "district": b.district,
+         "city": b.city, "district": b.district, "address": b.address,
          "payment_note": None if r.is_free else "Ödeme teslim alırken işletmede yapılır."}
     if show_address and r.status in ("approved", "ready", "completed"):
-        d["address"] = b.address; d["business_phone"] = b.phone
+        d["business_phone"] = b.phone
     return d

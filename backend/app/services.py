@@ -30,7 +30,7 @@ def expire_stale(db: Session):
     """Teslim süresi geçen ilanları ve rezervasyonları günceller (istek anında, tembel)."""
     now = now_tr()
     stale = db.scalars(select(FoodListing).where(
-        FoodListing.status.in_(("published", "sold_out")), FoodListing.pickup_end < now)).all()
+        FoodListing.status.in_(("published", "sold_out", "pending", "draft")), FoodListing.pickup_end < now)).all()
     for l in stale:
         l.status = "expired"
         for r in db.scalars(select(Reservation).where(Reservation.listing_id == l.id,

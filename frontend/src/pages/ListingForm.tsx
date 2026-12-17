@@ -3,9 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, fileUrl } from '../lib/api'
 import { Field, ErrorBox, Loading, btn, btn2, inputCls, useLoad } from '../components/ui'
 
-const toLocal = (s?: string) => (s ? s.slice(0, 16) : '')
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const nextDay = (s: string) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const empty = { title: '', category_id: '', description: '', unit: 'adet', weight_info: '', price: 0, quantity: 1, ingredients: '', allergens: '',
-  prepared_at: '', stt: '', tett: '', packaging: '', storage: '', pickup_start: '', pickup_end: '', photos: [] as string[] }
+  prepared_at: '', stt: '', tett: '', packaging: '', package_state: '', storage: '', photos: [] as string[] }
 
 export default function ListingForm() {
   const { id } = useParams(); const nav = useNavigate()
@@ -14,19 +15,20 @@ export default function ListingForm() {
   const [err, setErr] = useState(''); const [fields, setFields] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<{ file: File; url: string }[]>([])  // yüklemeden önce önizleme
   useEffect(() => { if (id) api<any[]>('/api/my/business/listings').then(ls => {
-    const l = ls.find(x => x.id === +id); if (l) { setF({ ...empty, ...l, category_id: l.category_id, quantity: l.qty_total, pickup_start: toLocal(l.pickup_start), pickup_end: toLocal(l.pickup_end), prepared_at: l.prepared_at ?? '', stt: l.stt ?? '', tett: l.tett ?? '' }); setFree(l.price === 0) }
+    const l = ls.find(x => x.id === +id); if (l) { setF({ ...empty, ...l, category_id: l.category_id, quantity: l.qty_total, prepared_at: l.prepared_at ?? '', stt: l.stt ?? '', tett: l.tett ?? '' }); setFree(l.price === 0) }
   }).catch(e => setErr(e.message)).finally(() => setLoading(false)) }, [id])
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
   const pick = (files: FileList | null) => { if (!files) return; setPending([...pending, ...[...files].map(file => ({ file, url: URL.createObjectURL(file) }))].slice(0, 5 - f.photos.length)) }
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(''); setFields({}); setBusy(true)
+    if (!f.package_state) { setErr('Ambalaj durumunu (açık / kapalı) seçin.'); setBusy(false); return }
     try {
       const photos = [...f.photos]
       for (const p of pending) { const fd = new FormData(); fd.append('file', p.file); photos.push((await api<{ url: string }>('/api/uploads', { form: fd })).url) }
       const nz = (v: string) => v || null
       const body = { title: f.title, category_id: +f.category_id, description: f.description, unit: f.unit, weight_info: f.weight_info,
         price: free ? 0 : +f.price, quantity: +f.quantity, ingredients: f.ingredients, allergens: f.allergens, prepared_at: nz(f.prepared_at), stt: nz(f.stt), tett: nz(f.tett),
-        packaging: f.packaging, storage: f.storage, pickup_start: f.pickup_start, pickup_end: f.pickup_end, photos }
+        packaging: f.packaging, package_state: f.package_state, storage: f.storage, photos }
       await api(id ? `/api/listings/${id}` : '/api/listings', { method: id ? 'PUT' : 'POST', body })
       nav('/isletme-paneli')
     } catch (x) { setErr((x as ApiError).message); setFields((x as ApiError).fields ?? {}) } finally { setBusy(false) }
@@ -52,16 +54,16 @@ export default function ListingForm() {
       <Field label="Malzemeler"><input className={inputCls} value={f.ingredients} onChange={set('ingredients')} /></Field>
       <Field label="Alerjen bilgisi"><input className={inputCls} value={f.allergens} onChange={set('allergens')} placeholder="gluten, süt, fındık..." /></Field>
       <div className="grid sm:grid-cols-3 gap-2">
-        <Field label="Hazırlanma/paketlenme tarihi"><input type="date" className={inputCls} value={f.prepared_at} onChange={set('prepared_at')} /></Field>
-        <Field label="Son Tüketim Tarihi (STT)" error={er('stt')}><input type="date" className={inputCls} value={f.stt} onChange={set('stt')} /></Field>
-        <Field label="Tavsiye Edilen Tüketim Tarihi (TETT)"><input type="date" className={inputCls} value={f.tett} onChange={set('tett')} /></Field></div>
-      <p className="text-xs text-neutral-600">STT ve TETT farklıdır; en az birini girin.</p>
-      <div className="grid sm:grid-cols-2 gap-2">
-        <Field label="Ambalaj durumu"><input className={inputCls} value={f.packaging} onChange={set('packaging')} /></Field>
-        <Field label="Saklama koşulları"><input className={inputCls} value={f.storage} onChange={set('storage')} /></Field></div>
-      <div className="grid sm:grid-cols-2 gap-2">
-        <Field label="Teslim başlangıcı" required error={er('pickup_start')}><input type="datetime-local" required className={inputCls} value={f.pickup_start} onChange={set('pickup_start')} /></Field>
-        <Field label="Teslim bitişi" required error={er('pickup_end')}><input type="datetime-local" required className={inputCls} value={f.pickup_end} onChange={set('pickup_end')} /></Field></div>
+        <Field label="Hazırlanma/paketlenme tarihi" error={er('prepared_at')}><input type="date" max={todayStr()} className={inputCls} value={f.prepared_at} onChange={set('prepared_at')} /></Field>
+        <Field label="Son Tüketim Tarihi (STT)" error={er('stt')}><input type="date" min={f.prepared_at ? nextDay(f.prepared_at) > todayStr() ? nextDay(f.prepared_at) : todayStr() : todayStr()} className={inputCls} value={f.stt} onChange={set('stt')} /></Field>
+        <Field label="Tavsiye Edilen Tüketim Tarihi (TETT)" error={er('tett')}><input type="date" min={f.prepared_at ? nextDay(f.prepared_at) > todayStr() ? nextDay(f.prepared_at) : todayStr() : todayStr()} className={inputCls} value={f.tett} onChange={set('tett')} /></Field></div>
+      <p className="text-xs text-neutral-600">STT ve TETT farklıdır; en az birini girin. Tarih bugünden önce olamaz ve hazırlanma tarihinden sonra olmalıdır. Son tüketim günü bitince ilan otomatik kaldırılır; ayrıca teslim tarihi girmeniz gerekmez.</p>
+      <fieldset className="border rounded-md p-3 space-y-2"><legend className="px-1 text-sm font-semibold">Ambalaj durumu <span className="text-danger">*</span></legend>
+        <div className="flex gap-4">
+          <label className="flex items-center gap-2"><input type="radio" name="ps" checked={f.package_state === 'closed'} onChange={() => setF({ ...f, package_state: 'closed' })} />Kapalı (ağzı açılmamış)</label>
+          <label className="flex items-center gap-2"><input type="radio" name="ps" checked={f.package_state === 'open'} onChange={() => setF({ ...f, package_state: 'open' })} />Açık</label></div>
+        <Field label="Ambalaj notu (isteğe bağlı)"><input className={inputCls} value={f.packaging} onChange={set('packaging')} placeholder="Kağıt torba, vakumlu..." /></Field></fieldset>
+      <Field label="Saklama koşulları"><input className={inputCls} value={f.storage} onChange={set('storage')} /></Field>
       <div><span className="text-sm font-medium">Fotoğraflar (en fazla 5, JPG/PNG/WEBP, 3 MB)</span>
         <div className="flex gap-2 flex-wrap my-2">
           {f.photos.map((p: string) => <div key={p} className="relative"><img src={fileUrl(p)} alt="" className="h-20 w-20 object-cover rounded" /><button type="button" aria-label="Fotoğrafı kaldır" className="absolute -top-1 -right-1 bg-danger text-white rounded-full w-5 h-5 text-xs" onClick={() => setF({ ...f, photos: f.photos.filter((x: string) => x !== p) })}>×</button></div>)}

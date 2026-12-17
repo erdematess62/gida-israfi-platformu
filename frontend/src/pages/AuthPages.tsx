@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { cities } from '../lib/format'
-import { Field, ErrorBox, Ok, btn, inputCls } from '../components/ui'
+import { cities, ILCELER } from '../lib/format'
+import { Field, ErrorBox, Ok, PasswordInput, btn, inputCls } from '../components/ui'
 
 const home = (role: string) => (role === 'admin' ? '/yonetici' : role === 'business' ? '/isletme-paneli' : '/panel')
 const errOf = (e: unknown) => e as ApiError
@@ -21,7 +21,7 @@ export function Login() {
       <h1 className="text-xl font-bold">Giriş</h1>
       {err && <ErrorBox error={err} />}
       <Field label="E-posta" required><input type="email" required className={inputCls} value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></Field>
-      <Field label="Parola" required><input type="password" required className={inputCls} value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></Field>
+      <Field label="Parola" required><PasswordInput required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></Field>
       <button className={`${btn} w-full`} disabled={busy}>{busy ? 'Giriş yapılıyor...' : 'Giriş yap'}</button>
       <p className="text-sm flex justify-between"><Link to="/sifremi-unuttum" className="underline">Şifremi unuttum</Link><Link to="/kayit" className="underline">Hesap oluştur</Link></p>
     </form>)
@@ -33,7 +33,7 @@ export function Register() {
   const [f, setF] = useState<any>({ email: '', password: '', full_name: '', city: '', district: '' })
   const [b, setB] = useState<any>({ name: '', type: '', address: '', city: '', district: '', phone: '', verification_info: '' })
   const [err, setErr] = useState(''); const [fields, setFields] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false)
-  const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
+  const set = (k: string) => (e: any) => setF(k === 'city' ? { ...f, city: e.target.value, district: '' } : { ...f, [k]: e.target.value })
   const setb = (k: string) => (e: any) => setB({ ...b, [k]: e.target.value })
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(''); setFields({}); setBusy(true)
@@ -54,15 +54,16 @@ export function Register() {
       {err && <ErrorBox error={err} />}
       <Field label="Ad soyad" required error={er('full_name')}><input required className={inputCls} value={f.full_name} onChange={set('full_name')} /></Field>
       <Field label="E-posta" required error={er('email')}><input type="email" required className={inputCls} value={f.email} onChange={set('email')} /></Field>
-      <Field label="Parola (en az 8 karakter)" required error={er('password')}><input type="password" minLength={8} required className={inputCls} value={f.password} onChange={set('password')} autoComplete="new-password" /></Field>
+      <Field label="Parola (en az 8 karakter)" required error={er('password')}><PasswordInput minLength={8} required value={f.password} onChange={set('password')} autoComplete="new-password" /></Field>
       <Field label="Şehir" required error={er('city')}><select required className={inputCls} value={f.city} onChange={set('city')}><option value="">Seçin</option>{cities.map(c => <option key={c}>{c}</option>)}</select></Field>
-      <Field label="İlçe"><input className={inputCls} value={f.district} onChange={set('district')} /></Field>
+      <Field label="İlçe"><select className={inputCls} value={f.district} onChange={set('district')} disabled={!ILCELER[f.city]}><option value="">{f.city ? 'Seçin' : 'Önce il seçin'}</option>{(ILCELER[f.city] ?? []).map(d => <option key={d}>{d}</option>)}</select></Field>
       {type === 'business' && <fieldset className="space-y-3 border rounded-md p-3">
         <legend className="px-1 text-sm font-semibold">İşletme bilgileri</legend>
         <Field label="İşletme adı" required error={er('business.name')}><input required className={inputCls} value={b.name} onChange={setb('name')} /></Field>
         <Field label="İşletme türü (fırın, market...)" required error={er('business.type')}><input required className={inputCls} value={b.type} onChange={setb('type')} /></Field>
-        <Field label="Adres" required error={er('business.address')}><input required className={inputCls} value={b.address} onChange={setb('address')} /></Field>
-        <Field label="İşletme ilçesi" required error={er('business.district')}><input required className={inputCls} value={b.district} onChange={setb('district')} /></Field>
+        <Field label="Açık adres (herkese görünür)" required error={er('business.address')}><input required className={inputCls} value={b.address} onChange={setb('address')} /></Field>
+        <Field label="İşletme ili" required error={er('business.city')}><select required className={inputCls} value={b.city || f.city} onChange={e => setB({ ...b, city: e.target.value, district: '' })}><option value="">Seçin</option>{cities.map(c => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="İşletme ilçesi" required error={er('business.district')}><select required className={inputCls} value={b.district} onChange={setb('district')} disabled={!ILCELER[b.city || f.city]}><option value="">Seçin</option>{(ILCELER[b.city || f.city] ?? []).map(d => <option key={d}>{d}</option>)}</select></Field>
         <Field label="Telefon" required error={er('business.phone')}><input required className={inputCls} value={b.phone} onChange={setb('phone')} /></Field>
         <Field label="Doğrulama bilgisi (vergi no vb.)" required error={er('business.verification_info')}><input required className={inputCls} value={b.verification_info} onChange={setb('verification_info')} /></Field>
         <p className="text-xs text-neutral-600">Başvurunuz yönetici onayından sonra ilan yayınlayabilirsiniz. Çalışma saatlerini işletme panelinden girersiniz.</p>
@@ -94,7 +95,7 @@ export function ResetPassword() {
     <form onSubmit={submit} className="max-w-sm mx-auto space-y-4 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm">
       <h1 className="text-xl font-bold">Yeni parola belirle</h1>
       {err && <ErrorBox error={err} />}{msg && <Ok text={msg} />}
-      <Field label="Yeni parola" required><input type="password" minLength={8} required className={inputCls} value={password} onChange={e => setPassword(e.target.value)} /></Field>
+      <Field label="Yeni parola" required><PasswordInput minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" /></Field>
       <button className={`${btn} w-full`}>Parolayı güncelle</button>
       {msg && <Link to="/giris" className="underline text-sm">Giriş yap</Link>}
     </form>)

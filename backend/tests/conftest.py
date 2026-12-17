@@ -48,7 +48,7 @@ def register_business(c, email="b@t.com", approve=True, open_always=True):
 def listing_payload(qty=10, price=0, **kw):
     now = now_tr()
     d = {"title": "Ekmek paketi", "category_id": 1, "quantity": qty, "price": price, "stt": (now + timedelta(days=1)).date().isoformat(),
-         "pickup_start": (now - timedelta(hours=1)).isoformat(), "pickup_end": (now + timedelta(hours=5)).isoformat()}
+         "prepared_at": now.date().isoformat(), "package_state": "closed"}
     d.update(kw); return d
 
 def publish(c, bh, **kw):

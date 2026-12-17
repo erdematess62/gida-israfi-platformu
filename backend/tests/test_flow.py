@@ -25,23 +25,23 @@ def test_stt_or_tett_required(client):
 def test_stock_flow_and_limits(client):
     bh = register_business(client); lid = publish(client, bh, qty=10)
     uh = register_user(client)
-    r = client.post("/api/reservations", json={"listing_id": lid, "quantity": 2}, headers=uh)
+    r = client.post("/api/reservations", json={"listing_id": lid, "quantity": 5}, headers=uh)
     assert r.status_code == 201
     l = client.get(f"/api/listings/{lid}").json()
-    assert (l["qty_available"], l["qty_reserved"]) == (8, 2)
-    # ücretsiz günlük limit 2 aşılamaz
+    assert (l["qty_available"], l["qty_reserved"]) == (5, 5)
+    # ücretsiz günlük limit 5 aşılamaz
     assert client.post("/api/reservations", json={"listing_id": lid, "quantity": 1}, headers=uh).status_code == 409
     rid = r.json()["id"]
     # iptal: stok ve limit geri gelir
     assert client.post(f"/api/reservations/{rid}/cancel", headers=uh).status_code == 200
     l = client.get(f"/api/listings/{lid}").json()
     assert (l["qty_available"], l["qty_reserved"]) == (10, 0)
-    assert client.post("/api/reservations", json={"listing_id": lid, "quantity": 2}, headers=uh).status_code == 201
-
-def test_paid_limit_separate_and_five(client):
-    bh = register_business(client); lid = publish(client, bh, qty=20, price=30)
-    uh = register_user(client)
     assert client.post("/api/reservations", json={"listing_id": lid, "quantity": 5}, headers=uh).status_code == 201
+
+def test_paid_limit_separate_and_twenty(client):
+    bh = register_business(client); lid = publish(client, bh, qty=40, price=30)
+    uh = register_user(client)
+    assert client.post("/api/reservations", json={"listing_id": lid, "quantity": 20}, headers=uh).status_code == 201
     assert client.post("/api/reservations", json={"listing_id": lid, "quantity": 1}, headers=uh).status_code == 409
     assert client.get("/api/my/limits", headers=uh).json()["paid"]["remaining"] == 0
 
@@ -51,8 +51,8 @@ def test_sold_out_and_delivery(client):
     rid = client.post("/api/reservations", json={"listing_id": lid, "quantity": 2}, headers=uh).json()["id"]
     assert client.get(f"/api/listings/{lid}").json()["status"] == "sold_out"
     assert client.post("/api/reservations", json={"listing_id": lid, "quantity": 1}, headers=register_user(client, "u2@t.com")).status_code == 409
-    # adres onaydan önce gizli
-    assert "address" not in client.get(f"/api/reservations/{rid}", headers=uh).json()
+    # adres artık herkese açık
+    assert client.get(f"/api/reservations/{rid}", headers=uh).json()["address"]
     assert client.post(f"/api/reservations/{rid}/approve", headers=bh).status_code == 200
     assert "address" in client.get(f"/api/reservations/{rid}", headers=uh).json()
     # değerlendirme tamamlanmadan olmaz
@@ -145,16 +145,16 @@ def test_forgot_sends_email_with_link(client, monkeypatch):
     assert "/sifre-sifirla?token=" in sent[0].get_content()
 
 
-def test_map_shows_only_approved_and_never_exact_address(client, monkeypatch):
+def test_map_shows_only_approved_with_public_address(client, monkeypatch):
     from app import geo
-    monkeypatch.setattr(geo, "geocode", lambda city, district: (38.42, 27.13))
+    monkeypatch.setattr(geo, "geocode", lambda city, district, address="": (38.42, 27.13))
     register_business(client, email="harita1@t.com", approve=True)
     register_business(client, email="harita2@t.com", approve=False)
     r = client.get("/api/businesses-map")
     assert r.status_code == 200
     rows = r.json()
     assert len(rows) >= 1 and all(abs(x["lat"] - 38.42) < 0.02 and abs(x["lng"] - 27.13) < 0.03 for x in rows)
-    assert all("address" not in x and "phone" not in x for x in rows)
+    assert all(x["address"] and "phone" not in x for x in rows)
     ids = {x["id"] for x in rows}
     pend = client.get("/api/my/business", headers=login(client, "harita2@t.com", "parola1234")).json()["id"]
     assert pend not in ids
@@ -183,3 +183,68 @@ def test_business_stats_only_own_and_counts(client):
     assert t["success_rate"] == 67 and t["stock_left"] == 7
     # başka işletmenin verisi karışmaz
     assert client.get("/api/my/business/stats", headers=other).json()["totals"]["reservations"] == 0
+
+
+def test_listing_date_rules_and_no_pickup_window(client):
+    from datetime import timedelta
+    from app.timeutil import today_tr
+    bh = register_business(client)
+    t = today_tr()
+    bad = lambda **k: client.post("/api/listings", json=listing_payload(**k), headers=bh).status_code
+    assert bad(stt=(t - timedelta(days=1)).isoformat()) == 422           # geçmiş SKT
+    assert bad(prepared_at=t.isoformat(), stt=t.isoformat()) == 422      # SKT hazırlanmadan sonra olmalı
+    assert bad(package_state="belki") == 422                              # ambalaj açık/kapalı
+    r = client.post("/api/listings", json=listing_payload(package_state="open"), headers=bh)
+    assert r.status_code == 201 and r.json()["package_state"] == "open"
+    assert client.post("/api/listings", json=listing_payload(stt=t.isoformat(), prepared_at=(t - timedelta(days=1)).isoformat()), headers=bh).status_code == 201
+
+def test_listing_expires_after_stt(client):
+    from app.db import SessionLocal
+    from app.models import FoodListing
+    from app.timeutil import now_tr
+    from datetime import timedelta
+    bh = register_business(client); lid = publish(client, bh)
+    with SessionLocal() as db:
+        l = db.get(FoodListing, lid); l.pickup_end = now_tr() - timedelta(minutes=1); db.commit()
+    assert client.get("/api/listings").json() == []
+    assert client.get(f"/api/listings/{lid}").json()["status"] == "expired"
+
+def test_price_range_filter(client):
+    bh = register_business(client)
+    publish(client, bh, price=10); publish(client, bh, price=50); publish(client, bh, price=0)
+    f = lambda q: sorted(x["price"] for x in client.get("/api/listings?" + q).json())
+    assert f("min_price=20") == [50.0]
+    assert f("min_price=5&max_price=20") == [10.0]
+    assert f("max_price=0") == [0.0]
+
+def test_review_photos_and_business_reply(client):
+    bh = register_business(client); lid = publish(client, bh)
+    uh = register_user(client)
+    rid = client.post("/api/reservations", json={"listing_id": lid, "quantity": 1}, headers=uh).json()["id"]
+    client.post(f"/api/reservations/{rid}/approve", headers=bh); client.post(f"/api/reservations/{rid}/complete", headers=bh)
+    up = client.post("/api/uploads", files={"file": ("a.png", b"\x89PNG\r\n\x1a\n" + b"0" * 50, "image/png")}, headers=uh)
+    assert up.status_code == 200, up.text
+    url = up.json()["url"]
+    assert client.post(f"/api/reservations/{rid}/review", json={"rating": 5, "comment": "süper", "photos": ["http://x/y.png"]}, headers=uh).status_code == 422
+    assert client.post(f"/api/reservations/{rid}/review", json={"rating": 5, "comment": "süper", "photos": [url]}, headers=uh).status_code == 201
+    rv = client.get("/api/my/business/reviews", headers=bh).json()
+    assert len(rv) == 1 and rv[0]["photos"] == [url] and rv[0]["reply"] == ""
+    assert client.post(f"/api/my/business/reviews/{rv[0]['id']}/reply", json={"text": "Teşekkürler"}, headers=uh).status_code == 403
+    assert client.post(f"/api/my/business/reviews/{rv[0]['id']}/reply", json={"text": "Teşekkürler"}, headers=bh).status_code == 200
+    bid = client.get("/api/my/business", headers=bh).json()["id"]
+    pub = client.get(f"/api/businesses/{bid}").json()
+    assert pub["reviews"][0]["reply"] == "Teşekkürler" and pub["address"]
+
+def test_business_profile_and_theme(client):
+    bh = register_business(client)
+    r = client.patch("/api/my/business/profile", json={"description": "Aile fırını"}, headers=bh)
+    assert r.status_code == 200 and r.json()["description"] == "Aile fırını"
+    assert client.patch("/api/my/business/profile", json={"photo": "http://dis/x.png"}, headers=bh).status_code == 422
+    ah = login(client, "admin@t.com", "adminpass1")
+    th = {"brand": "#112233", "cream": "#f6f1e4", "warn": "#e8830c", "background": "#fafafa", "text": "#171717"}
+    assert client.put("/api/admin/theme", json=th, headers=bh).status_code == 403
+    assert client.put("/api/admin/theme", json={**th, "brand": "kırmızı"}, headers=ah).status_code == 422
+    assert client.put("/api/admin/theme", json=th, headers=ah).status_code == 200
+    assert client.get("/api/theme").json()["brand"] == "#112233"
+    assert client.delete("/api/admin/theme", headers=ah).status_code == 200
+    assert client.get("/api/theme").json()["brand"] == "#1f5f3a"

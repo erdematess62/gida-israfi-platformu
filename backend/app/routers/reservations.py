@@ -109,7 +109,7 @@ def review(rid: int, d: ReviewIn, u: User = Depends(current_user), db: Session =
         raise HTTPException(409, "Yalnızca tamamlanmış rezervasyonlar değerlendirilebilir.")
     if db.scalar(select(Review).where(Review.reservation_id == rid)):
         raise HTTPException(409, "Bu rezervasyon zaten değerlendirildi.")
-    db.add(Review(reservation_id=rid, business_id=r.listing.business_id, user_id=u.id, rating=d.rating, comment=d.comment))
+    db.add(Review(reservation_id=rid, business_id=r.listing.business_id, user_id=u.id, rating=d.rating, comment=d.comment, photos=d.photos))
     db.commit()
     return {"message": "Değerlendirmeniz kaydedildi."}
 

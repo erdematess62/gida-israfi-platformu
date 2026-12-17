@@ -56,7 +56,7 @@ def main():
     for bi, title, cat, qty, unit, price, desc, ing, alg, stt in L:
         if title in mine[bi]: continue
         body = {"title": title, "category_id": cat, "quantity": qty, "unit": unit, "price": price, "description": desc, "ingredients": ing, "allergens": alg,
-                "stt": (now + timedelta(days=stt)).date().isoformat(), "pickup_start": (now - timedelta(hours=1)).isoformat(), "pickup_end": (now + timedelta(days=14)).isoformat()}
+                "stt": (now + timedelta(days=stt)).date().isoformat(), "prepared_at": now.date().isoformat(), "package_state": "open" if "porsiyon" in unit or "tabağı" in title else "closed"}
         r = c.post("/api/listings", json=body, headers=heads[bi])
         if r.status_code != 201: print("HATA", title, r.text); continue
         c.post(f"/api/admin/listings/{r.json()['id']}/approve", headers=ah); n += 1

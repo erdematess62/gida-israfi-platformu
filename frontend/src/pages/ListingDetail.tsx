@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, fileUrl } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { MapPin } from 'lucide-react'
 import { priceText, dt, dateOnly } from '../lib/format'
 import { Async, Badge, ErrorBox, useLoad, btn, btn2, inputCls, Field } from '../components/ui'
 export default function ListingDetail() {
@@ -30,17 +31,17 @@ export default function ListingDetail() {
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
           <div><dt className="inline font-medium">Kategori: </dt><dd className="inline">{l.category}</dd></div>
           <div><dt className="inline font-medium">Kalan: </dt><dd className="inline">{l.qty_available} {l.unit} {l.weight_info && `(${l.weight_info})`}</dd></div>
-          <div><dt className="inline font-medium">Teslim: </dt><dd className="inline">{dt(l.pickup_start)} – {dt(l.pickup_end)}</dd></div>
           {l.stt && <div><dt className="inline font-medium">Son Tüketim Tarihi (STT): </dt><dd className="inline">{dateOnly(l.stt)}</dd></div>}
           {l.tett && <div><dt className="inline font-medium">Tavsiye Edilen Tüketim Tarihi (TETT): </dt><dd className="inline">{dateOnly(l.tett)}</dd></div>}
           {l.prepared_at && <div><dt className="inline font-medium">Hazırlanma/paketlenme: </dt><dd className="inline">{dateOnly(l.prepared_at)}</dd></div>}
           {l.ingredients && <div><dt className="inline font-medium">Malzemeler: </dt><dd className="inline">{l.ingredients}</dd></div>}
           {l.allergens && <div><dt className="inline font-medium">Alerjenler: </dt><dd className="inline">{l.allergens}</dd></div>}
-          {l.packaging && <div><dt className="inline font-medium">Ambalaj: </dt><dd className="inline">{l.packaging}</dd></div>}
+          {l.package_state && <div><dt className="inline font-medium">Ambalaj durumu: </dt><dd className="inline">{l.package_state === 'open' ? 'Açık' : 'Kapalı'}{l.packaging ? ` (${l.packaging})` : ''}</dd></div>}
           {l.storage && <div><dt className="inline font-medium">Saklama: </dt><dd className="inline">{l.storage}</dd></div>}
         </dl>
-        <p className="text-sm">İşletme: <Link className="underline text-brand" to={`/isletme/${l.business.id}`}>{l.business.name}</Link> · {l.business.district}, {l.business.city}</p>
-        <p className="text-xs text-neutral-600">Tam adres, rezervasyon onaylandıktan sonra paylaşılır.</p>
+        <div className="text-sm space-y-2"><p>İşletme: <Link className="underline text-brand" to={`/isletme/${l.business.id}`}>{l.business.name}</Link></p>
+          <p><b>Adres:</b> {l.business.address}, {l.business.district}, {l.business.city}</p>
+          <Link to={`/harita?isletme=${l.business.id}`} className={btn2}><MapPin size={16} />Konumu haritada göster</Link></div>
         {!l.business.is_open && <p className="text-warn font-medium">İşletme şu an kapalı.{l.business.next_open && ` Bir sonraki açılış: ${dt(l.business.next_open)}.`} İlanı inceleyebilirsiniz, rezervasyon açılışta yapılır.</p>}
         {l.status !== 'published' && <Badge tone="warn">{l.status === 'sold_out' ? 'Stok tükendi' : 'Bu ilan rezervasyona kapalı'}</Badge>}
         {err && <ErrorBox error={err} />}

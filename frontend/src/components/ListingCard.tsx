@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Clock, MapPin, Leaf } from 'lucide-react'
-import { priceText, dt } from '../lib/format'
+import { priceText, dateOnly } from '../lib/format'
 import { fileUrl } from '../lib/api'
 import { Badge } from './ui'
 import { UrgencyTags } from './Countdown'
@@ -18,9 +18,9 @@ export default function ListingCard({ l }: { l: any }) {
           <h3 className="font-semibold">{l.title}</h3>
           <Badge tone={l.is_free ? 'ok' : 'cream'}>{priceText(l.price)}</Badge>
         </div>
-        {l.business && <p className="text-sm text-neutral-600 mt-1 flex items-center gap-1"><MapPin size={14} />{l.business.name} · {l.business.district}, {l.business.city}</p>}
+        {l.business && <p className="text-sm text-neutral-600 mt-1 flex items-center gap-1"><MapPin size={14} />{l.business.name} · {l.business.address ? `${l.business.address}, ` : ''}{l.business.district}, {l.business.city}</p>}
         <p className="text-sm mt-2">Kalan: <b>{l.qty_available}</b> {l.unit}</p>
-        <p className="text-sm text-neutral-600 flex items-center gap-1"><Clock size={14} />{dt(l.pickup_start)} – {dt(l.pickup_end)}</p>
+        <p className="text-sm text-neutral-600 flex items-center gap-1"><Clock size={14} />{l.stt ? `Son tüketim: ${dateOnly(l.stt)}` : l.tett ? `Tavsiye edilen tüketim: ${dateOnly(l.tett)}` : ''}{l.package_state && ` · Ambalaj ${l.package_state === 'open' ? 'açık' : 'kapalı'}`}</p>
         {l.status === 'sold_out' && <div className="mt-2"><Badge tone="warn">Stok tükendi</Badge></div>}
         {l.business && !l.business.is_open && <div className="mt-2"><Badge tone="warn">İşletme şu an kapalı</Badge></div>}
       </div>

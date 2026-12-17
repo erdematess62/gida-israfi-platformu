@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Crosshair, MapPin, Store } from 'lucide-react'
 import { api } from '../lib/api'
-import { Async, Badge, btn, useLoad } from '../components/ui'
+import { Async, Badge, Collapsible, btn, useLoad } from '../components/ui'
 
-type Biz = { id: number; name: string; type: string; city: string; district: string; lat: number; lng: number; is_open: boolean; listing_count: number }
+type Biz = { id: number; name: string; type: string; city: string; district: string; address: string; lat: number; lng: number; is_open: boolean; listing_count: number }
 type Pos = { lat: number; lng: number }
 
 const km = (a: Pos, b: Pos) => {
@@ -22,6 +22,7 @@ const me = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], ht
 
 export default function MapPage() {
   const s = useLoad<Biz[]>(() => api('/api/businesses-map'))
+  const focusId = Number(useSearchParams()[0].get('isletme')) || 0
   const [pos, setPos] = useState<Pos | null>(null)
   const [geoMsg, setGeoMsg] = useState('')
   const el = useRef<HTMLDivElement>(null)
@@ -48,15 +49,17 @@ export default function MapPage() {
     s.data.forEach(b => {
       const m = L.marker([b.lat, b.lng], { icon: pin(b.is_open), title: b.name, alt: b.name })
       const box = document.createElement('div')
-      box.innerHTML = `<strong></strong><br><span></span><br><span></span><br><a style="color:#1f5f3a;font-weight:600">İşletme sayfasını aç →</a>`
+      box.innerHTML = `<strong></strong><br><span></span><br><span></span><br><span></span><br><a style="color:#1f5f3a;font-weight:600">İşletme sayfasını aç →</a>`
       box.querySelector('strong')!.textContent = b.name
       const sp = box.querySelectorAll('span')
       sp[0].textContent = `${b.type} · ${b.district}, ${b.city}`
+      sp[2].textContent = `Adres: ${b.address}`
       sp[1].textContent = `${b.is_open ? 'Şu an açık' : 'Şu an kapalı'} · ${b.listing_count} açık ilan`
       const a = box.querySelector('a')!; a.setAttribute('href', `/isletme/${b.id}`)
       m.bindPopup(box).addTo(layer.current!)
+      if (b.id === focusId) { map.current!.setView([b.lat, b.lng], 16); m.openPopup() }
     })
-    if (!pos && s.data.length) map.current.fitBounds(L.latLngBounds(s.data.map(b => [b.lat, b.lng] as [number, number])).pad(0.2), { maxZoom: 12 })
+    if (!pos && !focusId && s.data.length) map.current.fitBounds(L.latLngBounds(s.data.map(b => [b.lat, b.lng] as [number, number])).pad(0.2), { maxZoom: 12 })
   }, [s.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -81,11 +84,12 @@ export default function MapPage() {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div><h1 className="text-2xl font-bold">Yakınındaki işletmeler</h1>
-          <p className="text-neutral-600 text-sm">İşaretçiye tıkla, işletme sayfasına git. Konumlar yaklaşıktır (ilçe düzeyinde); tam adres rezervasyon onaylanınca görünür.</p></div>
+          <p className="text-neutral-600 text-sm">İşaretçiye tıkla, işletme sayfasına git. Adresler işletmelerin kendi bildirdiği açık adreslerdir; konum adresten bulunur, bulunamazsa ilçe civarı gösterilir.</p></div>
         <button className={btn} onClick={locate}><Crosshair size={18} />Konumumu kullan</button>
       </div>
       {geoMsg && <p className="text-sm text-neutral-700" role="status">{geoMsg}</p>}
       <div ref={el} className="h-[55vh] min-h-72 rounded-2xl border border-neutral-200 overflow-hidden z-0" aria-label="İşletmelerin haritası" />
+      <Collapsible title="İşletme listesi" count={s.data?.length}>
       <Async s={s} empty="Haritada gösterilecek işletme yok.">
         {() => (
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -95,13 +99,14 @@ export default function MapPage() {
                   <span className="w-10 h-10 rounded-full bg-cream text-brand flex items-center justify-center shrink-0"><Store size={20} /></span>
                   <span className="flex-1 min-w-0">
                     <span className="font-semibold block truncate">{b.name}</span>
-                    <span className="text-sm text-neutral-600 flex items-center gap-1"><MapPin size={14} />{b.district}, {b.city}{b.km != null && <> · <strong>{b.km < 1 ? `${Math.round(b.km * 1000)} m` : `${b.km.toFixed(1)} km`}</strong></>}</span>
+                    <span className="text-sm text-neutral-600 flex items-center gap-1"><MapPin size={14} />{b.address}, {b.district}, {b.city}{b.km != null && <> · <strong>{b.km < 1 ? `${Math.round(b.km * 1000)} m` : `${b.km.toFixed(1)} km`}</strong></>}</span>
                   </span>
                   <span className="flex flex-col items-end gap-1"><Badge tone={b.is_open ? 'ok' : 'cream'}>{b.is_open ? 'Açık' : 'Kapalı'}</Badge><span className="text-xs text-neutral-600">{b.listing_count} ilan</span></span>
                 </Link>
               </li>))}
           </ul>)}
       </Async>
+      </Collapsible>
     </div>
   )
 }

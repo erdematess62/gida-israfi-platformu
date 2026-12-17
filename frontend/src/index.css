@@ -8,7 +8,7 @@
   --color-ok: #2e7d32;
 }
 @theme { --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
-body { @apply bg-neutral-50 text-neutral-900 antialiased; line-height: 1.55; }
+body { background: var(--app-bg, #fafafa); color: var(--app-text, #171717); @apply antialiased; line-height: 1.55; }
 h1, h2, h3 { line-height: 1.2; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .card-hover { transition: transform .18s ease-out, box-shadow .18s ease-out; } .card-hover:hover { transform: translateY(-2px); } }

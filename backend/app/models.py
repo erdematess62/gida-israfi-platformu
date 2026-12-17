@@ -33,6 +33,9 @@ class Business(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_tr)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)  # yaklaşık konum (ilçe merkezi), tam adres değil
     lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    loc_exact: Mapped[bool] = mapped_column(Boolean, default=False)  # True: konum tam adresten bulundu; False: ilçe merkezine yakın tahmin
+    description: Mapped[str] = mapped_column(Text, default="")
+    photo: Mapped[str] = mapped_column(String(300), default="")
     hours: Mapped[list["BusinessHour"]] = relationship(cascade="all, delete-orphan")
 
 class BusinessHour(Base):
@@ -76,6 +79,7 @@ class FoodListing(Base):
     stt: Mapped[date | None] = mapped_column(Date, nullable=True)   # Son Tüketim Tarihi
     tett: Mapped[date | None] = mapped_column(Date, nullable=True)  # Tavsiye Edilen Tüketim Tarihi
     packaging: Mapped[str] = mapped_column(String(120), default="")
+    package_state: Mapped[str] = mapped_column(String(10), default="")  # open | closed (ambalaj açık mı, kapalı mı)
     storage: Mapped[str] = mapped_column(String(200), default="")
     pickup_start: Mapped[datetime] = mapped_column(DateTime)
     pickup_end: Mapped[datetime] = mapped_column(DateTime)
@@ -109,8 +113,17 @@ class Review(Base):
     business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     rating: Mapped[int] = mapped_column(Integer)
+    user: Mapped["User"] = relationship(foreign_keys=[user_id])
     comment: Mapped[str] = mapped_column(Text, default="")
+    photos: Mapped[list] = mapped_column(JSON, default=list)
+    reply: Mapped[str] = mapped_column(Text, default="")  # işletmenin yanıtı
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_tr)
+
+class Setting(Base):
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
 
 class Complaint(Base):
     __tablename__ = "complaints"

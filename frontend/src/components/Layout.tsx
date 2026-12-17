@@ -24,7 +24,6 @@ export default function Layout() {
           </nav>
         </div>
       </header>
-      <div className="bg-warn text-white text-center text-sm py-1.5 px-3">Deneme sürümü: geri bildirimleriniz bizim için değerli. Ürünler ve işletmeler örnek amaçlıdır.</div>
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8"><Outlet /></main>
       <footer className="bg-cream text-sm text-neutral-700 mt-8">
         <div className="max-w-5xl mx-auto px-4 py-4 flex gap-4 flex-wrap">

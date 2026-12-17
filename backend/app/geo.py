@@ -3,10 +3,11 @@ uygulanır (aynı ilçedeki işaretçiler üst üste binmesin, gerçek adres de 
 import json, math, urllib.parse, urllib.request
 from . import config
 
-def geocode(city: str, district: str) -> tuple[float, float] | None:
+def geocode(city: str, district: str, address: str = "") -> tuple[float, float] | None:
     if not config.GEOCODE_ENABLED:
         return None
-    q = urllib.parse.urlencode({"q": f"{district}, {city}, Türkiye", "format": "json", "limit": 1, "countrycodes": "tr"})
+    place = f"{address}, {district}, {city}, Türkiye" if address else f"{district}, {city}, Türkiye"
+    q = urllib.parse.urlencode({"q": place, "format": "json", "limit": 1, "countrycodes": "tr"})
     req = urllib.request.Request("https://nominatim.openstreetmap.org/search?" + q,
                                  headers={"User-Agent": "gida-paylasim-platformu/1.0 (ogrenci projesi)"})
     try:

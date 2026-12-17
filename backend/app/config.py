@@ -16,8 +16,8 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-change-me-0123456789abcdef
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")]
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
 TOKEN_HOURS = 24
-LIMIT_FREE_PER_DAY = 2
-LIMIT_PAID_PER_DAY = 5
+LIMIT_FREE_PER_DAY = 5
+LIMIT_PAID_PER_DAY = 20
 
 # E-posta (boşsa konsola yazılır)
 SMTP_HOST = os.getenv("SMTP_HOST", "")
