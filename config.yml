@@ -1,0 +1,23 @@
+# Kalıcı Cloudflare Tunnel yapılandırması
+# Kullanım: <TUNNEL-ID> ve <alan-adin> yerlerini doldur, sonra:
+#   cloudflared tunnel ingress validate
+#   cloudflared tunnel run gida-platformu
+
+tunnel: <TUNNEL-ID>
+credentials-file: C:\Users\atese\.cloudflared\<TUNNEL-ID>.json
+
+ingress:
+  # Site (Vite geliştirme sunucusu). Sunumda build çıktısı kullanacaksan bu satırı değiştir.
+  - hostname: <alan-adin>
+    service: http://127.0.0.1:5173
+  # API ve yüklenen fotoğraflar doğrudan backend'e (Vite proxy'sini atlar)
+  - hostname: <alan-adin>
+    path: /api/*
+    service: http://127.0.0.1:8000
+  - hostname: <alan-adin>
+    path: /uploads/*
+    service: http://127.0.0.1:8000
+  # Eşleşmeyen istekler
+  - service: http_status:404
+
+logfile: C:\Users\atese\.cloudflared\cloudflared.log
